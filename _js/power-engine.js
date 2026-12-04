@@ -439,7 +439,31 @@
     }
 
     function getAnovaLambdaWeight(effect, factors, withinCorrelation) {
+        if (!effect.hasWithin) {
+            // G*Power "repeated measures, between factors": a between effect is tested on the
+            // participant means across all m repeated measurements of the design,
+            // lambda = f^2 * N * m / (1 + (m - 1) * rho).
+            // Without within factors m = 1, so lambda = f^2 * N and rho has no influence.
+            const m = product(
+                getWithinFactors(factors).map(function (factor) {
+                    return factor.levels.length;
+                }),
+            );
+
+            return m / Math.max(1 + (m - 1) * withinCorrelation, 0.05);
+        }
+
+        // G*Power "repeated measures, within factors" and "within-between interaction".
         return effect.repeatedMeasureCells / Math.max(1 - withinCorrelation, 0.05);
+    }
+
+    function normalizeCorrelation(value, fallback) {
+        // Keep an explicit 0; fall back only when no usable number was passed.
+        if (value === null || value === undefined || value === "" || !isFinite(Number(value))) {
+            return fallback;
+        }
+
+        return Number(value);
     }
 
     function normalizePositiveNumber(value, fallback) {
@@ -459,7 +483,7 @@
             targetPower: clamp(Number(options.targetPower) || DEFAULT_TARGET_POWER, 1e-9, 0.999999999),
             numberOfGroups: Math.max(2, parseInt(options.numberOfGroups, 10) || 2),
             numberOfMeasurements: Math.max(2, parseInt(options.numberOfMeasurements, 10) || 2),
-            corrAmongRepMeasures: clamp(Number(options.corrAmongRepMeasures) || DEFAULT_WITHIN_CORRELATION, -0.999999, 0.999999),
+            corrAmongRepMeasures: clamp(normalizeCorrelation(options.corrAmongRepMeasures, DEFAULT_WITHIN_CORRELATION), -0.999999, 0.999999),
             epsilon: normalizePositiveNumber(options.epsilon, 1),
         };
     }
@@ -479,7 +503,7 @@
             alpha: clamp(Number(options.alpha) || DEFAULT_ALPHA, 1e-9, 0.999999999),
             targetPower: clamp(Number(options.targetPower) || DEFAULT_TARGET_POWER, 1e-9, 0.999999999),
             numberOfMeasurements: Math.max(2, parseInt(options.numberOfMeasurements, 10) || 2),
-            corrAmongRepMeasures: clamp(Number(options.corrAmongRepMeasures) || DEFAULT_WITHIN_CORRELATION, -0.999999, 0.999999),
+            corrAmongRepMeasures: clamp(normalizeCorrelation(options.corrAmongRepMeasures, DEFAULT_WITHIN_CORRELATION), -0.999999, 0.999999),
             epsilon: normalizePositiveNumber(options.epsilon, 1),
         };
     }
@@ -729,7 +753,7 @@
         const factors = normalizeFactors(options.factors);
         const effectSizeF = Math.max(0, Number(options.effectSizeF) || 0);
         const alpha = Number(options.alpha) || DEFAULT_ALPHA;
-        const withinCorrelation = clamp(Number(options.withinCorrelation) || DEFAULT_WITHIN_CORRELATION, -0.999999, 0.999999);
+        const withinCorrelation = clamp(normalizeCorrelation(options.withinCorrelation, DEFAULT_WITHIN_CORRELATION), -0.999999, 0.999999);
         const epsilon = normalizePositiveNumber(options.epsilon, 1);
         const betweenFactors = getBetweenFactors(factors);
         const withinFactors = getWithinFactors(factors);
@@ -1068,7 +1092,7 @@
         const includeCurvePoints = options.includeCurvePoints !== false;
         const alpha = Number(options.alpha) || DEFAULT_ALPHA;
         const targetPower = clamp(Number(options.targetPower) || DEFAULT_TARGET_POWER, 0.01, 0.999);
-        const withinCorrelation = clamp(Number(options.withinCorrelation) || DEFAULT_WITHIN_CORRELATION, 0, 0.95);
+        const withinCorrelation = clamp(normalizeCorrelation(options.withinCorrelation, DEFAULT_WITHIN_CORRELATION), 0, 0.95);
         const cohenD = Math.abs(Number(options.cohenD) || 0);
         const evaluate = function (sampleSize) {
             return paired ? computePairedTTest(sampleSize, cohenD, withinCorrelation, alpha) : computeIndependentTTest(sampleSize, cohenD, alpha);
@@ -1113,7 +1137,7 @@
     function estimateTTestPower(options) {
         const paired = Boolean(options.paired);
         const alpha = Number(options.alpha) || DEFAULT_ALPHA;
-        const withinCorrelation = clamp(Number(options.withinCorrelation) || DEFAULT_WITHIN_CORRELATION, 0, 0.95);
+        const withinCorrelation = clamp(normalizeCorrelation(options.withinCorrelation, DEFAULT_WITHIN_CORRELATION), 0, 0.95);
         const cohenD = Math.abs(Number(options.cohenD) || 0);
         const participants = Math.max(paired ? 4 : 4, parseInt(options.participants, 10) || (paired ? 4 : 4));
 
