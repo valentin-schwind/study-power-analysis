@@ -2306,7 +2306,38 @@
 			return symbolCanvas;
 		}
 
+		// Chart colours follow the page theme (data-bs-theme); light values are the original ones.
+		function getThemeChartColors() {
+			let dark = document.documentElement.getAttribute("data-bs-theme") === "dark";
+			return dark ? {
+				dark: true,
+				palette: ["#6ea8fe", "#75b798", "#ea868f", "#feb272", "#a98eda", "#79dfc1"],
+				ink: "#e2e8f0",
+				required: "#fb923c",
+				text: "#cbd5e1",
+				grid: "rgba(148, 163, 184, 0.25)"
+			} : {
+				dark: false,
+				palette: ["#0d6efd", "#198754", "#dc3545", "#fd7e14", "#6f42c1", "#20c997"],
+				ink: "#111827",
+				required: "#c2410c"
+			};
+		}
+
+		let lastPowerChartArgs = null;
+
+		// Re-draw the chart when the theme changes (OS switch, or print forcing the light theme).
+		if(typeof MutationObserver === "function") {
+			new MutationObserver(function() {
+				if(lastPowerChartArgs && document.getElementById(lastPowerChartArgs[0])) {
+					renderPowerChart.apply(null, lastPowerChartArgs);
+				}
+			}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bs-theme"] });
+		}
+
 		function renderPowerChart(canvasId, curvePoints, highlightedN, highlightedPower, requiredN, targetPower) {
+			lastPowerChartArgs = [canvasId, curvePoints, highlightedN, highlightedPower, requiredN, targetPower];
+			let colors = getThemeChartColors();
 			let canvas = document.getElementById(canvasId);
 			let context = null;
 
@@ -2342,7 +2373,7 @@
 				});
 			});
 
-			let palette = ["#0d6efd", "#198754", "#dc3545", "#fd7e14", "#6f42c1", "#20c997"];
+			let palette = colors.palette;
 			let datasets = effectLabels.map(function(label, index) {
 				return {
 					label: label,
@@ -2363,7 +2394,7 @@
 			datasets.push({
 				label: "Target power",
 				data: [{ x: minX, y: targetY }, { x: maxX, y: targetY }],
-				borderColor: "#111827",
+				borderColor: colors.ink,
 				borderDash: [6, 4],
 				pointRadius: 0,
 				tension: 0,
@@ -2373,8 +2404,8 @@
 			datasets.push({
 				label: "Minimum N",
 				data: isFinite(highlightedN) && isFinite(highlightedY) ? [{ x: highlightedN, y: highlightedY }] : [],
-				borderColor: "#111827",
-				backgroundColor: "#111827",
+				borderColor: colors.ink,
+				backgroundColor: colors.ink,
 				showLine: false,
 				pointRadius: 6,
 				pointHoverRadius: 7
@@ -2383,8 +2414,8 @@
 			datasets.push({
 				label: "Required N",
 				data: isFinite(requiredN) ? [{ x: requiredN, y: 0 }, { x: requiredN, y: 100 }] : [],
-				borderColor: "#c2410c",
-				backgroundColor: "#c2410c",
+				borderColor: colors.required,
+				backgroundColor: colors.required,
 				borderDash: [4, 4],
 				pointRadius: 0,
 				pointHoverRadius: 0,
@@ -2407,6 +2438,7 @@
 					plugins: {
 						legend: {
 							labels: {
+								color: colors.text,
 								usePointStyle: true,
 								pointStyleWidth: 18,
 								generateLabels: function(chart) {
@@ -2418,13 +2450,13 @@
 
 									return defaultLabels.map(function(label) {
 										if(label.text === "Target power") {
-											label.pointStyle = createLegendLineSymbol("#111827", [6, 4], false);
+											label.pointStyle = createLegendLineSymbol(colors.ink, [6, 4], false);
 										} else if(label.text === "Required N") {
-											label.pointStyle = createLegendLineSymbol("#c2410c", [4, 4], true);
+											label.pointStyle = createLegendLineSymbol(colors.required, [4, 4], true);
 										} else if(label.text === "Minimum N") {
 											label.pointStyle = "circle";
-											label.fillStyle = "#111827";
-											label.strokeStyle = "#111827";
+											label.fillStyle = colors.ink;
+											label.strokeStyle = colors.ink;
 										} else {
 											label.pointStyle = createLegendSquareSymbol(label.fillStyle || label.strokeStyle || "#0d6efd", label.strokeStyle || label.fillStyle || "#0d6efd");
 										}
@@ -2441,18 +2473,30 @@
 							max: 100,
 							title: {
 								display: true,
-								text: "Power (%)"
+								text: "Power (%)",
+								color: colors.text
+							},
+							ticks: {
+								color: colors.text
+							},
+							grid: {
+								color: colors.grid
 							}
 						},
 						x: {
 							type: "linear",
 							title: {
 								display: true,
-								text: "Total participants"
+								text: "Total participants",
+								color: colors.text
 							},
 							ticks: {
 								stepSize: tickStepSize,
-								precision: 0
+								precision: 0,
+								color: colors.text
+							},
+							grid: {
+								color: colors.grid
 							}
 						}
 					}

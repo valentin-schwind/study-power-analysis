@@ -3,10 +3,26 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+        // Follow the operating-system colour preference (Bootstrap 5.3 colour modes); print is always light.
+        (function () {
+            var media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+            var root = document.documentElement;
+            function applyTheme() {
+                root.setAttribute("data-bs-theme", media && media.matches ? "dark" : "light");
+            }
+            applyTheme();
+            if (media && media.addEventListener) media.addEventListener("change", applyTheme);
+            else if (media && media.addListener) media.addListener(applyTheme);
+            window.addEventListener("beforeprint", function () { root.setAttribute("data-bs-theme", "light"); });
+            window.addEventListener("afterprint", applyTheme);
+        })();
+    </script>
     <meta http-equiv="content-type" content="text/html; charset=utf-8" />
     <meta name="author" content="Valentin Schwind" />
 
-    <link rel="stylesheet" href="_css/bootstrap.min.css" />
+    <link rel="stylesheet" href="_css/bootstrap-5.3.9.min.css" />
     <link rel="stylesheet" href="_css/local-icons.css" />
     <link rel="stylesheet" href="_css/style.css" />
     <link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
@@ -69,10 +85,11 @@
             "description": "Browser-based study design and a-priori power analysis planner for HCI research."
         }
     </script>
+    <link rel="stylesheet" href="_css/dark-mode.css?v=2026-12-04" />
 </head>
 <body>
     <script src="_js/jquery-3.6.0.min.js"></script>
-    <script src="_js/bootstrap.bundle.min.js"></script>
+    <script src="_js/bootstrap-5.3.9.bundle.min.js"></script>
     <script src="_js/seedrandom.min.js"></script>
     <script src="_js/statistics.min.js"></script>
     <script src="_js/vendor/chart.umd.min.js"></script>
@@ -85,7 +102,7 @@
                     <header class="page-header">
                         <div class="logo-row">
                             <a href="https://hci-studies.org/" target="_blank" rel="noopener noreferrer">
-                                <img src="_img/hdmlogo.png" class="header-logo" alt="HdM logo" width="72" style="width: 72px; min-width: 72px; max-width: 72px; height: auto;" />
+                                <img src="_img/hdmlogo.png" class="header-logo toolkit-logo-light" alt="HdM logo" width="72" style="width: 72px; min-width: 72px; max-width: 72px; height: auto;" /><img src="_img/hdmlogo-dark.png" class="header-logo toolkit-logo-dark" alt="HdM logo" width="72" style="width: 72px; min-width: 72px; max-width: 72px; height: auto;" />
                             </a>
                         </div>
 
@@ -390,7 +407,7 @@ series = {CHI EA '23}
         </div>
     </div>
 
-    <script src="_js/planner-app.js"></script>
+    <script src="_js/planner-app.js?v=2026-12-04"></script>
 </body>
 </html>
 
