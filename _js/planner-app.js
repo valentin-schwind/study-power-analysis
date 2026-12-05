@@ -2328,16 +2328,20 @@
 
 		let lastPowerChartArgs = null;
 
-		// Re-draw the chart when the theme changes (OS switch, or print forcing the light theme).
+		// Re-draw the chart when the theme really changes (OS switch, or print forcing the light theme).
+		// The redraw is not animated: a print snapshot taken right after "beforeprint" must show the full chart.
 		if(typeof MutationObserver === "function") {
-			new MutationObserver(function() {
-				if(lastPowerChartArgs && document.getElementById(lastPowerChartArgs[0])) {
-					renderPowerChart.apply(null, lastPowerChartArgs);
+			new MutationObserver(function(records) {
+				let currentTheme = document.documentElement.getAttribute("data-bs-theme");
+				let themeChanged = records.some(function(record) { return record.oldValue !== currentTheme; });
+				if(themeChanged && lastPowerChartArgs && document.getElementById(lastPowerChartArgs[0])) {
+					renderPowerChart.apply(null, lastPowerChartArgs.concat([{ animate: false }]));
 				}
-			}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bs-theme"] });
+			}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bs-theme"], attributeOldValue: true });
 		}
 
-		function renderPowerChart(canvasId, curvePoints, highlightedN, highlightedPower, requiredN, targetPower) {
+		function renderPowerChart(canvasId, curvePoints, highlightedN, highlightedPower, requiredN, targetPower, renderOptions) {
+			let animate = !(renderOptions && renderOptions.animate === false);
 			lastPowerChartArgs = [canvasId, curvePoints, highlightedN, highlightedPower, requiredN, targetPower];
 			let colors = getThemeChartColors();
 			let canvas = document.getElementById(canvasId);
@@ -2433,6 +2437,7 @@
 				options: {
 					responsive: true,
 					maintainAspectRatio: false,
+					animation: animate ? undefined : false,
 					interaction: {
 						mode: "nearest",
 						intersect: false
