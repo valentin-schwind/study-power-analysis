@@ -102,6 +102,7 @@ html:not([data-bs-theme="dark"]) .toolkit-logo-dark { display: none !important; 
 :where([data-bs-theme="light"]) .table { --bs-table-color: #212529; }
 :where([data-bs-theme="light"]) .form-control, :where([data-bs-theme="light"]) .form-select { border-color: #ced4da; }
 :where([data-bs-theme="light"]) .accordion { --bs-accordion-color: currentcolor; }
+:where([data-bs-theme="light"]) .card { color: inherit; }
 
 html[data-bs-theme="dark"],
 [data-bs-theme="dark"] body {
