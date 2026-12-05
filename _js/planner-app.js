@@ -1641,7 +1641,9 @@
 					} 
 					
 					function generateAccordionFooter() {
-						return '</div></div></div></div>';
+						// Closes exactly what generateAccordionHeader opens (item, collapse, body);
+						// one more </div> would close the surrounding .accordion and strip later items' styling.
+						return '</div></div></div>';
 					}
 					
 					function tabPills(id, question, title1, title2, tab1, tab2) {
